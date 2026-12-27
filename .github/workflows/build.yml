@@ -9,6 +9,12 @@ jobs:
         with: { distribution: temurin, java-version: '21' }
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: '9.2.1' }
-      - run: unzip -o peek.zip -d mod && cd mod && gradle build
+      - name: Download project archive
+        run: |
+          archive_url="$(tr -d '\r' < peek.zip.url | sed -n 's/^URL=//p')"
+          test -n "$archive_url" || { echo "::error::peek.zip.url does not contain a URL"; exit 1; }
+          curl --fail --location --retry 3 --output peek.zip "$archive_url"
+      - name: Build mod
+        run: unzip -o peek.zip -d mod && cd mod && gradle build
       - uses: actions/upload-artifact@v4
         with: { name: peek-mod, path: mod/build/libs/*.jar }
